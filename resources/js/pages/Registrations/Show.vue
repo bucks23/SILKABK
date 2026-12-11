@@ -107,6 +107,48 @@
         </dl>
       </div>
 
+      <!-- Bukti Pembayaran -->
+      <div class="bg-white rounded-2xl border border-gray-200 p-5 space-y-4">
+        <div class="flex items-center justify-between pb-2 border-b border-gray-100">
+          <h3 class="font-semibold text-gray-800">Bukti Pembayaran</h3>
+          <span v-if="registration.has_payment_proof"
+            class="text-xs font-medium bg-green-50 text-green-700 border border-green-200 px-2 py-1 rounded-full">Sudah diunggah</span>
+          <span v-else
+            class="text-xs font-medium bg-gray-50 text-gray-600 border border-gray-200 px-2 py-1 rounded-full">Belum diunggah</span>
+        </div>
+
+        <template v-if="registration.has_payment_proof">
+          <dl class="grid grid-cols-2 gap-4">
+            <div>
+              <dt class="text-xs font-medium text-gray-500 uppercase">Nama Pengirim</dt>
+              <dd class="mt-0.5 text-sm text-gray-800">{{ registration.payment_sender_name || '—' }}</dd>
+            </div>
+            <div>
+              <dt class="text-xs font-medium text-gray-500 uppercase">Nominal Transfer</dt>
+              <dd class="mt-0.5 text-sm font-semibold"
+                :class="amountMatches ? 'text-green-700' : 'text-amber-600'">
+                {{ formatRupiah(registration.payment_amount) }}
+                <span v-if="!amountMatches" class="block text-xs font-normal">Berbeda dari tagihan ({{ formatRupiah(totalCost) }})</span>
+              </dd>
+            </div>
+            <div>
+              <dt class="text-xs font-medium text-gray-500 uppercase">Diunggah</dt>
+              <dd class="mt-0.5 text-sm text-gray-800">{{ formatDateTime(registration.payment_proof_uploaded_at) }}</dd>
+            </div>
+          </dl>
+
+          <a :href="proofUrl" target="_blank" class="block">
+            <img v-if="!registration.payment_proof_is_pdf" :src="proofUrl" alt="Bukti pembayaran"
+              class="max-h-96 w-auto rounded-xl border border-gray-200 object-contain hover:opacity-90" />
+            <span v-else
+              class="inline-flex items-center gap-2 text-sm font-medium text-blue-600 hover:underline">
+              📄 Buka bukti pembayaran (PDF)
+            </span>
+          </a>
+        </template>
+        <p v-else class="text-sm text-gray-500">Orang tua belum mengunggah bukti pembayaran untuk pendaftaran ini.</p>
+      </div>
+
       <!-- Info approval -->
       <div v-if="registration.status === 'pending'" class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-sm text-amber-800">
         Menyetujui pendaftaran akan otomatis mengonfirmasi slot jadwal dan mengalokasikannya ke pasien ini.
@@ -140,7 +182,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { Link, router } from '@inertiajs/vue3'
 import AppLayout from '@/layouts/AppLayout.vue'
 
@@ -150,6 +192,19 @@ const props = defineProps({
 
 const rejectDialog = ref(false)
 const rejectReason = ref('')
+
+const proofUrl  = computed(() => route('registrations.payment-proof', props.registration.id))
+const totalCost = computed(() =>
+  Number(props.registration.therapy_type?.price_per_hour ?? 0) * Number(props.registration.duration_hours ?? 1)
+)
+const amountMatches = computed(() =>
+  Math.round(Number(props.registration.payment_amount ?? 0)) === Math.round(totalCost.value)
+)
+
+function formatDateTime(val) {
+  if (!val) return '—'
+  return new Date(val).toLocaleString('id-ID', { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+}
 
 function approve() {
   if (confirm('Setujui pendaftaran ini dan konfirmasi jadwal?')) {

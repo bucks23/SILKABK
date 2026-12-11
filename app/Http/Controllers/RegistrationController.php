@@ -9,6 +9,8 @@ use App\Models\Schedule;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -107,7 +109,7 @@ class RegistrationController extends Controller
 
         abort_if($alreadyBooked, 422, 'Slot jadwal ini sudah dibooking oleh orang tua lain.');
 
-        Registration::create([
+        $registration = Registration::create([
             'patient_id'        => $patientId,
             'therapy_type_id'   => $schedule->therapy_type_id,
             'schedule_id'       => $schedule->id,
@@ -128,8 +130,91 @@ class RegistrationController extends Controller
             ]);
         }
 
+        // Setelah mendaftar, orang tua langsung diarahkan ke form bukti pembayaran
+        return redirect()->route('parent.registrations.payment', $registration)
+            ->with('success', 'Pendaftaran berhasil diajukan. Silakan unggah bukti pembayaran.');
+    }
+
+    // ─── Orang Tua: Upload Bukti Pembayaran ──────────────────
+
+    public function paymentFormByParent(Registration $registration): Response
+    {
+        $this->authorizeParentRegistration($registration);
+
+        $registration->load(['patient', 'therapyType', 'schedule.therapist', 'schedule.doctor', 'schedule.psychologist']);
+
+        return Inertia::render('Parent/PaymentProof', [
+            'registration' => $registration,
+            'totalCost'    => $registration->total_cost,
+            'bankAccount'  => config('payment'),
+        ]);
+    }
+
+    public function uploadPaymentByParent(Request $request, Registration $registration)
+    {
+        $this->authorizeParentRegistration($registration);
+
+        if ($registration->status === 'rejected') {
+            return back()->with('error', 'Pendaftaran yang ditolak tidak dapat diunggah bukti pembayaran.');
+        }
+
+        $validated = $request->validate([
+            'payment_proof'       => ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:2048'],
+            'payment_sender_name' => ['required', 'string', 'max:100'],
+            'payment_amount'      => ['required', 'numeric', 'min:1'],
+        ], [
+            'payment_proof.required'       => 'File bukti pembayaran wajib diunggah.',
+            'payment_proof.mimes'          => 'Bukti pembayaran harus berupa gambar (JPG/PNG/WEBP) atau PDF.',
+            'payment_proof.max'            => 'Ukuran file maksimal 2 MB.',
+            'payment_sender_name.required' => 'Nama pengirim / pemilik rekening wajib diisi.',
+            'payment_amount.required'      => 'Nominal transfer wajib diisi.',
+            'payment_amount.min'           => 'Nominal transfer tidak valid.',
+        ]);
+
+        // Simpan di disk privat (storage/app/private), hanya bisa diakses via route terproteksi
+        $path = $request->file('payment_proof')->store('payment-proofs', 'local');
+
+        $oldPath = $registration->payment_proof_path;
+
+        $registration->update([
+            'payment_proof_path'        => $path,
+            'payment_sender_name'       => $validated['payment_sender_name'],
+            'payment_amount'            => $validated['payment_amount'],
+            'payment_proof_uploaded_at' => now(),
+        ]);
+
+        if ($oldPath && $oldPath !== $path) {
+            Storage::disk('local')->delete($oldPath);
+        }
+
         return redirect()->route('parent.registrations')
-            ->with('success', 'Pendaftaran berhasil diajukan. Menunggu persetujuan admin.');
+            ->with('success', 'Bukti pembayaran berhasil diunggah. Menunggu verifikasi admin.');
+    }
+
+    // ─── Lihat file bukti pembayaran (admin, super admin, pemilik) ──
+
+    public function paymentProof(Registration $registration)
+    {
+        $user = Auth::user();
+
+        $allowed = $user->hasAnyRole(['admin', 'super_admin'])
+            || Gate::allows('view-registration', $registration);
+
+        abort_unless($allowed, 403);
+        abort_unless(
+            $registration->payment_proof_path && Storage::disk('local')->exists($registration->payment_proof_path),
+            404,
+            'Bukti pembayaran tidak ditemukan.'
+        );
+
+        return Storage::disk('local')->response($registration->payment_proof_path);
+    }
+
+    private function authorizeParentRegistration(Registration $registration): void
+    {
+        $guardian = Auth::user()->parentGuardian;
+        abort_unless($guardian, 403, 'Profil orang tua tidak ditemukan.');
+        abort_unless($registration->patient?->guardian_id === $guardian->id, 403, 'Anda tidak berwenang mengakses pendaftaran ini.');
     }
 
     public function indexByParent(Request $request): Response

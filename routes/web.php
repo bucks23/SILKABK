@@ -40,6 +40,10 @@ Route::middleware(['auth', 'check.active'])->group(function () {
     // Redirect ke sistem SPK Skrining Anak (aplikasi terpisah) — semua role
     Route::get('/spk-skrining', SpkSkriningController::class)->name('spk-skrining');
 
+    // File bukti pembayaran — admin, super admin, dan orang tua pemilik (dicek di controller)
+    Route::get('/registrations/{registration}/payment-proof', [RegistrationController::class, 'paymentProof'])
+        ->name('registrations.payment-proof');
+
     // ── Super Admin: kelola akun pengguna (US-03) ─────────────
     Route::middleware('role:super_admin')->group(function () {
         Route::prefix('users')->name('users.')->group(function () {
@@ -140,6 +144,10 @@ Route::middleware(['auth', 'check.active'])->group(function () {
         Route::get('/register',           [RegistrationController::class, 'createByParent'])->name('register');
         Route::post('/register',          [RegistrationController::class, 'storeByParent'])->name('register.store');
         Route::get('/registrations',      [RegistrationController::class, 'indexByParent'])->name('registrations');
+
+        // Upload bukti pembayaran setelah mendaftar
+        Route::get('/registrations/{registration}/payment',  [RegistrationController::class, 'paymentFormByParent'])->name('registrations.payment');
+        Route::post('/registrations/{registration}/payment', [RegistrationController::class, 'uploadPaymentByParent'])->name('registrations.payment.store');
 
         // Lihat jadwal anak sendiri — view only, tidak bisa edit/hapus (US-11)
         Route::get('/schedules',          [ScheduleController::class, 'indexByParent'])->name('schedules');

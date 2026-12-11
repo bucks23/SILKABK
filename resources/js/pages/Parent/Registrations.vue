@@ -64,6 +64,23 @@
                 Alasan penolakan: {{ r.notes }}
               </p>
             </div>
+
+            <!-- Bukti pembayaran -->
+            <div v-if="r.status !== 'rejected'" class="flex-shrink-0 text-right">
+              <template v-if="r.has_payment_proof">
+                <span class="inline-flex items-center gap-1 text-xs font-medium bg-green-50 text-green-700 border border-green-200 px-2 py-1 rounded-full">
+                  ✓ Bukti terkirim
+                </span>
+                <Link :href="route('parent.registrations.payment', r.id)"
+                  class="block mt-2 text-xs text-blue-600 hover:underline">
+                  Lihat / ganti bukti
+                </Link>
+              </template>
+              <Link v-else :href="route('parent.registrations.payment', r.id)"
+                class="inline-flex items-center gap-1 bg-amber-500 hover:bg-amber-600 text-white text-xs font-medium px-3 py-2 rounded-xl transition-colors">
+                Upload Bukti Pembayaran
+              </Link>
+            </div>
           </div>
         </div>
       </div>

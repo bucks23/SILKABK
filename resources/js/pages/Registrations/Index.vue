@@ -54,13 +54,14 @@
                 <th class="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Slot Jadwal</th>
                 <th class="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Durasi</th>
                 <th class="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Tgl. Daftar</th>
+                <th class="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Pembayaran</th>
                 <th class="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Status</th>
                 <th class="text-right px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Aksi</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-gray-50">
               <tr v-if="registrations.data.length === 0">
-                <td colspan="6" class="px-5 py-12 text-center text-gray-400 text-sm">Tidak ada pendaftaran ditemukan</td>
+                <td colspan="7" class="px-5 py-12 text-center text-gray-400 text-sm">Tidak ada pendaftaran ditemukan</td>
               </tr>
               <tr v-for="r in registrations.data" :key="r.id" class="hover:bg-gray-50/50 transition-colors">
                 <td class="px-5 py-4">
@@ -81,6 +82,13 @@
                 </td>
                 <td class="px-5 py-4 text-sm text-gray-700">{{ r.duration_hours }} jam</td>
                 <td class="px-5 py-4 text-gray-600 text-xs">{{ formatDate(r.registration_date) }}</td>
+                <td class="px-5 py-4">
+                  <a v-if="r.has_payment_proof" :href="route('registrations.payment-proof', r.id)" target="_blank"
+                    class="inline-flex items-center gap-1 text-xs font-medium bg-green-50 text-green-700 border border-green-200 px-2 py-1 rounded-full hover:bg-green-100">
+                    ✓ Lihat Bukti
+                  </a>
+                  <span v-else class="text-xs font-medium bg-gray-50 text-gray-500 border border-gray-200 px-2 py-1 rounded-full">Belum upload</span>
+                </td>
                 <td class="px-5 py-4">
                   <span :class="statusBadge(r.status)" class="inline-flex items-center gap-1.5 text-xs font-medium px-2 py-1 rounded-full border">
                     <span :class="statusDot(r.status)" class="w-1.5 h-1.5 rounded-full"/>
