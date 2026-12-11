@@ -6,7 +6,7 @@
       <div class="flex items-center justify-between">
         <div>
           <h2 class="text-lg font-semibold text-gray-800">Rekam Medis Psikologi</h2>
-          <p class="text-sm text-gray-500 mt-0.5">Kelola asesmen dan skrining KPSP pasien</p>
+          <p class="text-sm text-gray-500 mt-0.5">Kelola asesmen dan evaluasi perkembangan anak</p>
         </div>
         <Link :href="route('psychologist.medical-records.create')"
           class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-xl transition-colors">
@@ -56,7 +56,7 @@
               <th class="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Pasien</th>
               <th class="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Tanggal</th>
               <th class="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Hasil Asesmen</th>
-              <th class="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">KPSP</th>
+              <th class="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Evaluasi</th>
               <th class="px-5 py-3"></th>
             </tr>
           </thead>

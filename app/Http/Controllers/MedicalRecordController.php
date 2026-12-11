@@ -112,14 +112,16 @@ class MedicalRecordController extends Controller
 
         $validated = $request->validate([
             'kpsp_result' => ['required', 'array'],
+        ], [
+            'kpsp_result.required' => 'Data evaluasi perkembangan anak wajib diisi.',
         ]);
 
         $record->update(['kpsp_result' => $validated['kpsp_result']]);
 
-        return back()->with('success', 'Data KPSP berhasil disimpan.');
+        return back()->with('success', 'Data evaluasi perkembangan anak berhasil disimpan.');
     }
 
-    // ─── Psikolog: Asesmen & KPSP ─────────────────────────────
+    // ─── Psikolog: Asesmen & Evaluasi Perkembangan Anak ─────────────────────────────
 
     public function indexByPsychologist(Request $request): Response
     {

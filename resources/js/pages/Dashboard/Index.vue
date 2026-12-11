@@ -187,9 +187,9 @@
           subtitle="Rekam medis"
         />
         <StatCard
-          title="KPSP Bulan Ini"
+          title="Evaluasi Bulan Ini"
           :value="stats.monthlyKpsp || 0"
-          subtitle="Screening dilakukan"
+          subtitle="Evaluasi dilakukan"
         />
       </div>
 
@@ -219,9 +219,9 @@
           subtitle="Rekam medis"
         />
         <StatCard
-          title="KPSP Bulan Ini"
+          title="Evaluasi Bulan Ini"
           :value="stats.monthlyKpsp || 0"
-          subtitle="Screening dilakukan"
+          subtitle="Evaluasi dilakukan"
         />
       </div>
 
@@ -279,8 +279,8 @@ function getRoleWelcomeMessage() {
     'admin': 'Kelola data pasien dan operasional klinik',
     'orang_tua': 'Pantau perkembangan terapi anak Anda',
     'terapis': 'Lihat jadwal dan input hasil terapi',
-    'dokter': 'Kelola rekam medis dan screening KPSP',
-    'psikolog': 'Kelola asesmen psikologi dan screening KPSP'
+    'dokter': 'Kelola rekam medis dan evaluasi perkembangan anak',
+    'psikolog': 'Kelola asesmen psikologi dan evaluasi perkembangan anak'
   }
   return messages[role] || 'Selamat bekerja!'
 }

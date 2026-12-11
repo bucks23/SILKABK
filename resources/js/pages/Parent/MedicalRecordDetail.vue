@@ -73,11 +73,11 @@
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
           </svg>
-          Hasil Screening KPSP
+          Hasil Evaluasi Perkembangan Anak
         </h3>
         <dl class="grid grid-cols-2 gap-4">
           <div v-if="record.kpsp_result.usia_bulan">
-            <dt class="text-xs font-medium text-purple-600 uppercase">Usia Screening</dt>
+            <dt class="text-xs font-medium text-purple-600 uppercase">Usia Anak</dt>
             <dd class="mt-0.5 text-sm text-purple-900 font-medium">{{ record.kpsp_result.usia_bulan }} bulan</dd>
           </div>
           <div v-if="record.kpsp_result.skor !== undefined">
@@ -85,7 +85,7 @@
             <dd class="mt-0.5 text-sm text-purple-900 font-medium">{{ record.kpsp_result.skor }} / 10</dd>
           </div>
           <div v-if="record.kpsp_result.tanggal_screening">
-            <dt class="text-xs font-medium text-purple-600 uppercase">Tanggal Screening</dt>
+            <dt class="text-xs font-medium text-purple-600 uppercase">Tanggal Evaluasi</dt>
             <dd class="mt-0.5 text-sm text-purple-900">{{ formatDate(record.kpsp_result.tanggal_screening) }}</dd>
           </div>
           <div v-if="record.kpsp_result.interpretasi" class="col-span-2">

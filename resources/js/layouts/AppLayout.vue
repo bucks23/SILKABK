@@ -115,7 +115,7 @@
 
         <!-- ─── Psikolog ───────────────────────────────────── -->
         <template v-if="isPsikolog">
-          <NavGroup label="Asesmen & KPSP" />
+          <NavGroup label="Asesmen & Evaluasi" />
           <NavItem :href="route('psychologist.medical-records')"        label="Daftar Asesmen" />
           <NavItem :href="route('psychologist.medical-records.create')" label="Input Asesmen Baru" />
         </template>

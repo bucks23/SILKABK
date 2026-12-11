@@ -11,7 +11,7 @@
         </Link>
         <div>
           <h2 class="text-lg font-semibold text-gray-800">Input Asesmen Psikologi</h2>
-          <p class="text-sm text-gray-500">Isi data asesmen dan skrining KPSP</p>
+          <p class="text-sm text-gray-500">Isi data asesmen dan evaluasi perkembangan anak</p>
         </div>
       </div>
 
@@ -90,10 +90,10 @@
           </div>
         </div>
 
-        <!-- Skrining KPSP -->
+        <!-- Evaluasi Perkembangan Anak -->
         <KpspSection ref="kpspRef">
           <template #description>
-            <p class="text-xs text-purple-700">Kuesioner Pra Skrining Perkembangan untuk deteksi dini tumbuh kembang anak</p>
+            <p class="text-xs text-purple-700">Penilaian perkembangan anak berdasarkan usia dan skor evaluasi</p>
           </template>
         </KpspSection>
 

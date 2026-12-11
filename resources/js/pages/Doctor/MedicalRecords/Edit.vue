@@ -92,7 +92,7 @@
           </div>
         </div>
 
-        <!-- Skrining KPSP -->
+        <!-- Evaluasi Perkembangan Anak -->
         <KpspSection ref="kpspRef" :initial="record.kpsp_result" />
 
         <!-- Actions -->
