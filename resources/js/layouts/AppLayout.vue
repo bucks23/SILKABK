@@ -120,9 +120,11 @@
           <NavItem :href="route('psychologist.medical-records.create')" label="Input Asesmen Baru" />
         </template>
 
-        <!-- ─── Sistem Lain (semua role) ──────────────────── -->
-        <NavGroup label="Sistem Lain" />
-        <NavItem :href="route('spk-skrining')" label="SPK Skrining Anak" />
+        <!-- ─── Sistem Lain (semua role kecuali orang tua) ── -->
+        <template v-if="!isOrangTua">
+          <NavGroup label="Sistem Lain" />
+          <NavItem :href="route('spk-skrining')" label="SPK Skrining Anak" />
+        </template>
 
       </nav>
 

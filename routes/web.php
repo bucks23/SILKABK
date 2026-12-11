@@ -37,8 +37,10 @@ Route::middleware(['auth', 'check.active'])->group(function () {
     Route::get('/profile',  [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/profile',  [ProfileController::class, 'update'])->name('profile.update');
 
-    // Redirect ke sistem SPK Skrining Anak (aplikasi terpisah) — semua role
-    Route::get('/spk-skrining', SpkSkriningController::class)->name('spk-skrining');
+    // Redirect ke sistem SPK Skrining Anak (aplikasi terpisah) — semua role kecuali orang tua
+    Route::get('/spk-skrining', SpkSkriningController::class)
+        ->middleware('role:super_admin,admin,dokter,psikolog,terapis')
+        ->name('spk-skrining');
 
     // File bukti pembayaran — admin, super admin, dan orang tua pemilik (dicek di controller)
     Route::get('/registrations/{registration}/payment-proof', [RegistrationController::class, 'paymentProof'])
