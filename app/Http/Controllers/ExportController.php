@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\LaporanKunjunganExport;
 use App\Models\Patient;
 use App\Models\Payment;
 use App\Models\Registration;
@@ -142,64 +143,23 @@ class ExportController extends Controller
 
     // ─── Export Laporan Ringkasan ─────────────────────────────
 
-    public function report(Request $request): StreamedResponse
+    /**
+     * Laporan kunjungan pasien dalam format Excel (.xlsx) sesuai template
+     * "(2026) DATA PASIEN & KUNJUNGAN" UPTD BLKABK.
+     */
+    public function report(Request $request): Response
     {
         $from = $request->from ?? now()->startOfMonth()->toDateString();
         $to   = $request->to   ?? now()->endOfMonth()->toDateString();
 
-        $payments = Payment::where('status', 'paid')
-            ->whereBetween('payment_date', [$from, $to])
-            ->with(['patient', 'schedule.therapyType'])
-            ->orderBy('payment_date', 'desc')
-            ->get();
+        $export = new LaporanKunjunganExport($from, $to);
 
-        $registrations = Registration::whereBetween('registration_date', [$from, $to])
-            ->with(['patient', 'therapyType'])
-            ->orderBy('registration_date', 'desc')
-            ->get();
-
-        $handle = null;
-
-        return response()->streamDownload(function () use ($from, $to, $payments, $registrations) {
-            $handle = fopen('php://output', 'w');
-            fputs($handle, "\xEF\xBB\xBF");
-
-            // Ringkasan
-            fputcsv($handle, ['LAPORAN RINGKASAN KLINIK'], ';');
-            fputcsv($handle, ['Periode', $from . ' s/d ' . $to], ';');
-            fputcsv($handle, ['Dicetak', now()->format('d/m/Y H:i')], ';');
-            fputcsv($handle, [], ';');
-
-            // Statistik
-            fputcsv($handle, ['STATISTIK PERIODE'], ';');
-            fputcsv($handle, ['Total Pendaftaran', $registrations->count()], ';');
-            fputcsv($handle, ['Pendaftaran Disetujui', $registrations->where('status', 'approved')->count()], ';');
-            fputcsv($handle, ['Pendaftaran Pending', $registrations->where('status', 'pending')->count()], ';');
-            fputcsv($handle, ['Total Pembayaran (Lunas)', 'Rp ' . number_format($payments->sum('amount'), 0, ',', '.')], ';');
-            fputcsv($handle, [], ';');
-
-            // Detail Pembayaran
-            fputcsv($handle, ['DETAIL PEMBAYARAN LUNAS'], ';');
-            fputcsv($handle, ['No', 'Kode', 'Tgl Bayar', 'Nama Pasien', 'Layanan', 'Jumlah (Rp)'], ';');
-            foreach ($payments as $i => $p) {
-                fputcsv($handle, [
-                    $i + 1,
-                    $p->payment_code,
-                    $p->payment_date?->format('d/m/Y'),
-                    $p->patient?->name ?? '-',
-                    $p->schedule?->therapyType?->name ?? '-',
-                    number_format($p->amount, 0, ',', '.'),
-                ], ';');
-            }
-
-            fclose($handle);
-        }, 'laporan_' . now()->format('Ymd_His') . '.csv', [
-            'Content-Type'        => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => 'attachment; filename="laporan_' . now()->format('Ymd_His') . '.csv"',
+        return response((string) $export->build(), 200, [
+            'Content-Type'        => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="' . $export->filename() . '"',
+            'Cache-Control'       => 'max-age=0',
         ]);
     }
-
-    // ─── Helper ───────────────────────────────────────────────
 
     private function professionalName(?Schedule $schedule): string
     {
