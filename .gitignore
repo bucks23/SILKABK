@@ -25,6 +25,7 @@ Thumbs.db
 
 # Dokumen, diagram, context, dan laporan pribadi
 /document requirement/
+/laporan/
 CONTEXT.md
 PROGRESS.md
 activity_diagrams.md
