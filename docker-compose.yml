@@ -10,8 +10,7 @@
 #  Service:
 #    db        PostgreSQL. Saat pertama kali otomatis me-restore ta_bismillah.sql
 #              dan membuat user baca-saja "spk_reader" untuk SPK.
-#    backend   Laravel (PHP-FPM)              -> 127.0.0.1:${BACKEND_PORT}  (FastCGI)
-#    frontend  Nginx (hasil build Vue + PHP)  -> ${FRONTEND_PORT}          (HTTP)
+#    app       Laravel (PHP-FPM + Nginx dalam satu container) -> ${APP_PORT} (HTTP, port 8080 di container)
 #
 #  Terhubung ke SPK Skrining Anak lewat jaringan Docker "uptd-network":
 #  SPK membaca database SILKABK di host "silkabk-db". Deploy stack INI dulu.
@@ -46,11 +45,10 @@ services:
       retries: 60
       start_period: 30s
 
-  backend:
+  app:
     build:
       context: .
       dockerfile: docker/production/Dockerfile
-      target: backend
     pull_policy: build
     restart: unless-stopped
     depends_on:
@@ -81,26 +79,12 @@ services:
       SPK_SKRINING_SSO_SECRET: ${SPK_SKRINING_SSO_SECRET:?isi SPK_SKRINING_SSO_SECRET}
       # Password user baca-saja "spk_reader" (diatur ulang otomatis setiap start)
       SPK_READER_PASSWORD: ${SPK_READER_PASSWORD}
-      # Port PHP-FPM
-      FPM_PORT: ${BACKEND_PORT:-8817}
+      # HTTPS ditangani reverse proxy, container cukup HTTP (8080)
+      SSL_MODE: "off"
     ports:
-      - "${BACKEND_BIND:-127.0.0.1}:${BACKEND_PORT:-8817}:${BACKEND_PORT:-8817}"
+      - "${APP_BIND:-0.0.0.0}:${APP_PORT:-8818}:8080"
     volumes:
       - storage:/var/www/html/storage
-
-  frontend:
-    build:
-      context: .
-      dockerfile: docker/production/Dockerfile
-      target: frontend
-    pull_policy: build
-    restart: unless-stopped
-    depends_on:
-      - backend
-    environment:
-      PHP_FPM_HOST: backend:${BACKEND_PORT:-8817}
-    ports:
-      - "${FRONTEND_BIND:-0.0.0.0}:${FRONTEND_PORT:-8818}:80"
 
 volumes:
   db-data:

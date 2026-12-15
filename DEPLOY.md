@@ -4,7 +4,7 @@ Dua repo, masing-masing punya `docker-compose.yml` di root dan di-deploy sebagai
 
 | Stack | Repo | Branch | Port host |
 |---|---|---|---|
-| `silkabk` | `bucks23/SILKABK` (repo ini) | `testing-deploy` | frontend **8818**, backend **8817** |
+| `silkabk` | `bucks23/SILKABK` (repo ini) | `testing-deploy` | app **8818** |
 | `spk-skrining` | `UstadzApuy/spk-skrining-anak-v2` | `testing-deploy` | frontend **8810**, backend **8809** |
 
 Keduanya tersambung lewat jaringan Docker **`uptd-network`** (dibuat stack SILKABK):
@@ -12,14 +12,15 @@ SPK membaca database SILKABK (host `silkabk-db`, user baca-saja `spk_reader`) da
 login otomatis (SSO) dari SILKABK. **Deploy SILKABK lebih dulu, baru SPK.**
 
 ```
-                     ┌─ silkabk.domain.id ─► :8818 frontend ─► :8817 backend ─► db (ta_bismillah)
+                     ┌─ silkabk.domain.id ─► :8818 app (Nginx+PHP-FPM) ───────► db (ta_bismillah)
 Reverse proxy HTTPS ─┤                                                            ▲ uptd-network
                      └─ spk.domain.id ─────► :8810 frontend ─► :8809 backend ─────┘ (baca-saja)
                                                                     └──────────► db (spk_uptd)
 ```
 
-- **frontend** = Nginx: hasil build Vue + meneruskan request PHP. Ini yang dituju proxy.
-- **backend** = PHP-FPM (Laravel). Protokol FastCGI, **bukan HTTP**.
+- **app** (SILKABK) = satu container Nginx + PHP-FPM (image `serversideup/php`), HTTP di port 8080
+  container, dipetakan ke `APP_PORT` (8818). Ini yang dituju proxy.
+- **frontend/backend** (SPK) = Nginx dan PHP-FPM terpisah.
 - **db** = PostgreSQL 18. Image-nya sudah berisi file dump; saat pertama kali otomatis di-restore.
 
 Semua image **di-build dari repo** (tidak ada image yang di-pull dari registry selain image dasar).
@@ -54,7 +55,7 @@ SPK_READER_PASSWORD=...
 ```
 
 Opsional (nilai default di kanan): `DB_DATABASE=ta_bismillah`, `DB_USERNAME=silkabk_user`,
-`FRONTEND_PORT=8818`, `BACKEND_PORT=8817`, `FRONTEND_BIND=0.0.0.0`, `BACKEND_BIND=127.0.0.1`,
+`APP_PORT=8818`, `APP_BIND=0.0.0.0`, `RUN_MIGRATIONS=true`,
 `SESSION_SECURE_COOKIE=true`, `APP_DEBUG=false`, `LOG_LEVEL=warning`, `UPTD_NETWORK=uptd-network`.
 
 ## Variabel stack SPK
@@ -84,7 +85,7 @@ Buat **dua stack**, SILKABK dulu:
    - Repo private → aktifkan *Authentication* (username + personal access token GitHub)
 3. **Environment variables** → *Advanced mode* → tempel variabel SILKABK di atas, isi nilainya
 4. **Deploy the stack**. Build pertama ±5–15 menit. Cek log container `db` (harus ada
-   `[init] Selesai.`) dan `backend` (`ready to handle connections`)
+   `[init] Selesai.`) dan `app` (`[silkabk] Cache config, route, view...` tanpa error)
 5. Ulangi untuk SPK: nama `spk-skrining`, URL `https://github.com/UstadzApuy/spk-skrining-anak-v2`,
    reference `refs/heads/testing-deploy`, compose path `docker-compose.yml`, variabel SPK.
    Log `backend` harus berisi `N pasien SILKABK tersinkron ke SPK.`
@@ -146,8 +147,8 @@ Setelah online: **ganti password akun bawaan** (data awal berisi akun uji).
 | `env file .../.env not found` | Pakai `docker-compose.yml` terbaru (tidak lagi memakai `env_file`) |
 | `required variable X is missing a value` | Isi variabel X di Environment variables / `.env` |
 | SPK: `network uptd-network ... not found` | Deploy stack SILKABK dulu (atau `docker network create uptd-network`) |
-| Backend berhenti: `APP_KEY belum diisi` | Isi `APP_KEY` |
+| Container `app` berhenti: `APP_KEY belum diisi` | Isi `APP_KEY` |
 | SPK log: `sinkron SILKABK gagal` | `SILKABK_DB_PASSWORD` SPK harus = `SPK_READER_PASSWORD` SILKABK; stack SILKABK harus jalan |
 | Klik menu SPK → "Tautan login tidak valid" | Secret SSO kedua stack berbeda, atau jam server tidak sinkron |
 | Login satu sistem membuat logout sistem lain | Pakai dua subdomain berbeda |
-| Ubah `DB_PASSWORD` tapi backend gagal konek | Password DB hanya dipakai saat volume pertama dibuat. Ubah lewat `ALTER ROLE`, atau hapus volume `db-data` lalu deploy ulang (data di-restore ulang dari dump) |
+| Ubah `DB_PASSWORD` tapi `app` gagal konek | Password DB hanya dipakai saat volume pertama dibuat. Ubah lewat `ALTER ROLE`, atau hapus volume `db-data` lalu deploy ulang (data di-restore ulang dari dump) |
