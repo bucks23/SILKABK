@@ -24,8 +24,10 @@ RUN rm -f ./*.sql ./*.backup ./*.dump     && composer dump-autoload --no-dev --o
 ############################
 FROM node:22-alpine AS assets
 WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npm ci --no-audit --no-fund
+# Sengaja tanpa package-lock.json: lock yang dibuat di Windows tidak memuat
+# binary opsional Linux/musl (rollup, tailwind oxide) sehingga build gagal di Alpine
+COPY package.json ./
+RUN npm install --no-audit --no-fund
 COPY . .
 # Tailwind memindai view pagination di vendor
 COPY --from=vendor /app/vendor ./vendor
